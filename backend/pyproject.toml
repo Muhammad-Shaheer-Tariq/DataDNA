@@ -7,12 +7,48 @@ name = "datadna"
 version = "0.1.0"
 description = "ML-based automated dataset understanding, schema matching, and relationship discovery."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pandas",
+    "numpy",
+    "pyarrow",
+    "pydantic",
+    "pyyaml",
+    "python-dotenv",
+    "mlflow",
+    "dvc",
+    "fastapi",
+    "uvicorn",
+    "faker==37.12.0",
+    "openpyxl==3.1.5",
+    "defusedxml==0.7.1",
+    "scikit-learn>=1.9.1",
+    "networkx>=3.6.1",
+    "python-multipart>=0.0.37",
+    "scipy>=1.17.1",
+    "joblib>=1.6.0",
+]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
     "ruff",
+    "pre-commit",
+    "httpx",
+]
+embeddings = [
+    "torch==2.16.0",
+    "sentence-transformers==5.1.2",
+    "transformers==4.57.6",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [tool.setuptools]
@@ -20,3 +56,16 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "api", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

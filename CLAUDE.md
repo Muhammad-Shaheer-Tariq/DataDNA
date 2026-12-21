@@ -628,5 +628,269 @@ two-dataset matching only.
 ```
 
 ## 12. Progress log
-- 2026-12-21: Proposal reviewed. Architecture, folder structure and API contract v0.1 defined. No code yet.
-- **Next:** Step 1 = create skeletons. Step 2 = environment, DVC, MLflow, CI.
+- 2026-12-21: Proposal reviewed. Architecture, folder structure and API contract v0.1 defined.
+- 2026-12-21: Backend owner reports the repository skeleton is done.
+- 2026-12-21 — Step 2 implemented on `feat/backend-setup` (`5383afb`). Added the locked uv environment,
+  validated configuration, local DVC remote, MLflow helper, unit tests and GitHub Actions for Ruff and pytest.
+  DVC pipeline stages remain pending.
+- 2026-12-21 — Step 3 implemented on `feat/backend-schemas`. Added the shared 18-label SemanticType,
+  DataDNA export v0.1 and HTTP request, response and error schemas. The DNA response reuses the export.
+  Locked Ruff passed and all 38 backend tests passed locally, including round trips for all ten mocks,
+  invalid inputs, dotted column names and directional cardinalities. No fixture discrepancies found.
+  Multipart file checks and custom 422 responses remain route work.
+
+- 2026-12-21 — Step 4 documented eight public families and licence evidence in `docs/data_sheet.md`.
+  Locked Ruff passed and all 38 backend tests passed before editing. Sakila is reserved for final evaluation.
+  No data downloaded. Release pins, DDL and semantic label review remain pending. Air Quality has conflicting
+  use terms, Chinook media rights are unconfirmed and Valentine archive and source licences remain unverified.
+  Independent public schema-matching evaluation is still needed.
+
+- 2026-12-21 — Week 2 Step 5 added the synthetic smoke benchmark in
+  `backend/src/datadna/synthetic/{generator,perturbations}.py`, sizes in `params.yaml` and
+  `backend/src/datadna/config.py`, the generate task in `scripts/tasks.py`, Faker in
+  `backend/{pyproject.toml,uv.lock}`, `backend/tests/unit/test_synthetic.py` and instructions in
+  `docs/data_sheet.md`. Ran locked generation with seed 42 and inspected the manifest, headers and row
+  counts for 27 CSVs across nine scenarios. Locked Ruff and all 40 tests passed. Generated artifacts
+  stay ignored. Three families cover all 18 types collectively and support smoke testing only.
+  No training or DVC stages implemented.
+- 2026-12-21 — Step 6 implemented in `backend/src/datadna/ingestion/{reader,validator,sampler}.py`
+  and `profiling/{stats,patterns,profiler}.py`. Added `backend/tests/unit/test_ingestion_profile.py`
+  and locked openpyxl and defusedxml in the backend project. Step 5 preflight passed both tests and
+  confirmed three isolated split families, nine scenarios and 27 CSVs. The default CSV-only profile
+  smoke run counted 8,682 rows and retained all 8,682. Locked Ruff and all 60 tests passed locally.
+- 2026-12-22 — Step 7 added private sketches and an optional CPU encoder in
+  backend/src/datadna/profiling/{sketches,embeddings,profiler}.py, settings in config.py and params.yaml,
+  the embeddings extra in backend/pyproject.toml and uv.lock, smoke tasks in scripts/tasks.py and
+  backend/tests/unit/test_internal_features.py. Locked Ruff passed before and after. Preflight passed
+  60 tests in 7.13s. Final suite passed 73 tests in 6.16s including 13 offline feature tests.
+  The synthetic CSV smoke run covered 27 tables and 132 columns. Adapter behavior passed offline.
+  Local weights were absent during the initial run. Next proposed work is Week 3
+  semantic type features and baselines. Starter families alone cannot support generalisation claims.
+
+- 2026-12-22 — Optional MiniLM environment fix. Regenerated backend/uv.lock with uv after adding
+  Torch to the embeddings extra in backend/pyproject.toml. Verified Python 3.11 Linux x86_64
+  Torch 2.16.0+cpu with no CUDA build or NVIDIA, CUDA or Triton dependencies. Fetched all ten
+  pinned files. Offline minilm-smoke passed on 27 synthetic tables and 132 columns. A separate
+  real CPU inference produced 384 finite components. Fresh dev-only sync excluded Torch,
+  Transformers and Sentence Transformers. Locked Ruff passed and all 73 tests passed in 9.64s.
+
+### Step 6 reader and profile conventions
+
+Call `profile_dataset(read_dataset(path))` using `datadna.profiling.profiler` and
+`datadna.ingestion.reader`. Only pass data files. No labels or semantic predictions enter the profile.
+
+- File limit is the lower of configured max_file_mb and 50 MiB. CSV tries UTF-8 with optional BOM,
+  then Windows-1252 only for BOM-less decoding failures. The widest strictly parsed header selects
+  comma, semicolon, tab or pipe in tie order. Ambiguous encodings and delimiters can be misidentified.
+  Trim headers and reject blank or case-insensitive duplicates. Preserve nonblank text including
+  leading zeros and literal NA. Missing, empty and whitespace-only cells are null.
+- Read one XLSX worksheet in read-only mode. Reject formulas, error cells and external links.
+  Numeric display masks such as padded zeros are lost. Date-formatted Excel numbers may decode
+  as dates. Use text cells for exact identifiers. Caps include 1,024 columns, 512 archive entries,
+  128 MiB expanded archive, 16 MiB metadata, four million worksheet cells and 64 Mi decoded characters.
+- Validate each row before seeded reservoir sampling and consume the whole input. Retain at most
+  max_rows and four million cells in source order. Report total_rows and sampled_rows separately.
+  All column summaries use retained rows. Null ratio uses sampled rows. Distinct ratio counts distinct
+  non-null strings divided by non-null observations. Uniqueness uses singleton observations over the
+  same denominator. Pattern shares also use that denominator and may overlap. Character shares use
+  total characters. Numeric std is population standard deviation. Physical dtype is conservative.
+- Zero denominators yield zero. Empty and all-null columns use dtype empty and null numeric and length
+  summaries. Null ratio is zero for header-only input and one for nonempty all-null columns.
+
+### Step 7 internal features and optional setup
+
+Use `internal_features(dataset, config, encoder=None)` with the ingestion configuration. Results
+follow column order. Keep these sensitive features internal and ephemeral. Never include them in
+API, export or basic profile responses. Compare only matching versions, seeds, row budgets, sketch
+settings and, for vectors, encoder revisions. Missing vectors carry a status and a null vector.
+
+- Strip surrounding whitespace and case-fold without parsing or removing punctuation or leading zeros.
+  Ignore blanks. Rank distinct values by seeded BLAKE2b and retain the lowest 1,000 at most. Record
+  the retained count and cap flag. Both sketches and optional value embeddings use that sample.
+- MinHash uses 128 rank lanes from SHAKE-256. Approximate Jaccard estimates overlap of sampled sets
+  only. Empty or incompatible signatures return None. It establishes neither directional containment
+  nor join validity. Character 2–4 grams use seeded BLAKE2b hashing into 512 L2-normalized bins,
+  with None for no grams. Configure budgets under `sketches` in params.yaml.
+- Header input is limited to 128 normalized characters. Only approved public or synthetic benchmark
+  callers may set `approved_benchmark=True`. Keep this off for uploads. Value input uses at most
+  16 strings of 64 characters each and 512 characters overall. Each available vector is separately
+  unit normalized with 384 dimensions. No inference service or automatic model download is used.
+
+Run `uv run --project backend --locked --extra dev python scripts/tasks.py features-smoke` from the root.
+
+Optional setup uses the [Apache-2.0 MiniLM checkpoint](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41)
+at revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Only the embeddings extra requests Torch.
+Linux and Windows resolve Torch 2.16.0 from the explicit PyTorch CPU index. Other platforms
+use PyPI, as do unrelated dependencies. Run the following from the repository root with network
+access once per environment and cache. The first command installs the locked dependencies.
+The second fetches only the allowlisted public model files into the ignored revision directory.
+It reads no datasets. Use the same uv cache for subsequent offline runs.
+
+```sh
+uv sync --project backend --locked --extra dev --extra embeddings
+uv run --project backend --locked --extra embeddings python - <<'PYTHON'
+from pathlib import Path
+from huggingface_hub import snapshot_download
+from datadna.profiling.embeddings import FILES, MODEL, REVISION, LocalMiniLM
+
+snapshot_download(repo_id=MODEL, revision=REVISION, allow_patterns=list(FILES),
+                  local_dir=LocalMiniLM(Path.cwd()).path, token=False)
+PYTHON
+```
+
+Then run the real CPU smoke test on temporary synthetic data from the repository root.
+
+```sh
+HF_HUB_OFFLINE=1 uv run --offline --project backend --locked --extra embeddings python scripts/tasks.py minilm-smoke
+```
+
+**Remaining Week 1 work** awaits the frontend owner's mock client and navigation verification.
+
+### Completion checklist
+
+The backend owner requests that this section stay current through final delivery. After each requested backend
+step, record the date, changes, checks actually run and any gaps. Update the next task and tick only verified
+milestones. Use the frontend owner's progress reports or integrated work for UI updates. Stop after the requested step.
+
+- [x] Week 1 — Repository skeleton and backend setup (`102521f`, `5383afb`).
+- [x] Week 1 — Step 3 taxonomy, export and API schemas verified against all ten mocks.
+- [x] Week 1 — Step 4 public dataset catalogue and licence record.
+- [ ] Week 1 — Verify the mock client and navigation.
+- [x] Week 2 — Step 5 generate and test the synthetic smoke benchmark.
+- [x] Week 2 — Step 6 CSV/single-sheet XLSX ingestion, sampling and basic profiling.
+- [x] Week 2 — Step 7 private sketches and optional embedding adapter verified offline.
+- [x] Week 2 — Verify real MiniLM inference offline on Linux x86_64 CPU.
+- [ ] Week 2 — Verify Upload and Profile.
+- [ ] Week 3 — Evaluate type baselines, calibration and abstention. Verify Matches in mock mode.
+- [ ] Week 4 — Compare matchers and baselines, run the first ablation and test partial matches. Verify Joins.
+- [ ] Week 5 — Evaluate join viability and cardinality, test risk flags and validate graph and JSON exports.
+      Verify Graph and Export.
+- [ ] Week 6 — Test FastAPI and SQLite feedback in Docker. Verify the UI against the real API.
+- [ ] Week 7 — Verify drift reporting, retraining gates and rollback. Reproduce the DVC pipeline and complete
+      section 5 evaluations, including robustness and feedback experiments. Verify Monitoring and all eight pages.
+- [ ] Week 8 — Finish the report covering RQ1–RQ4, model cards, data sheet, slides, demo video and viva practice.
+
+## 13. Environment decisions
+- Backend uses `uv`: `backend/pyproject.toml` + committed `backend/uv.lock`, run from repo root with
+  `uv run --project backend <command>`. The frontend keeps its own `requirements.txt`.
+- MLflow tracking and registry: `sqlite:///mlflow.db` in the repo root (not committed).
+- DVC local remote: `../datadna-dvc-storage` (outside the repo).
+- Heavy ML libraries are added only in the step that first needs them.
+
+## 14. MVP checkpoints · 2026-12-22
+
+### 1. Grouped development and models
+
+Preflight locked dev Ruff, pytest (73 passed), diff check and real offline minilm-smoke passed.
+Added the grouped generator, shared feature extraction, assignment, calibration, classifiers, DVC
+stages and local MLflow registry. From the repository root in the locked dev + embeddings environment
+ran `dvc repro train`, `python -m datadna.evaluation.pipeline register`, `pytest -q backend/tests/model`
+(2 passed) and `ruff check backend scripts` (passed). Model choices on education and utility after
+transit calibration, seed 42, bootstrap champion v1 for each task:
+
+| Task | Training families | Validation | MLflow run |
+|---|---|---|---|
+| Type forest | retail, library, hotel | macro F1 0.930736 | b1429d7c4d324e49b1835abcb0091901 |
+| Match logistic | sports, clinic | binary F1 1.0 | e8e8753a9782489899404c9de034943d |
+| Join logistic | music, lab | binary F1 1.0 | d6916b63e31947c898dc45879c38474e |
+
+Each upstream estimator trains on separate families. Validation selects models and is not a final
+estimate. These synthetic templates share perturbations and have easy negatives. Inventory, rail
+and Sakila reserved until final evaluation. UI checkout contains only .gitkeep. Docker unavailable.
+
+### 2. Local application
+
+Implemented the v0.1 routes, registry-backed service, NetworkX components and weighted graph,
+validated export, SQLite feedback and a KS drift diagnostic. Ran
+`python -m uvicorn api.main:app --app-dir backend --host 127.0.0.1 --port 8000` and
+`python scripts/demo.py`. Three sample uploads produced 11 matches, 10 joins and four clusters
+from the three v1 champions. Two simulated accepts persisted and changed review state in export.
+The latest pair sample triggered drift. Locked pytest backend/tests/api passed 2 tests outside
+the socket-restricted sandbox. Dockerfile and Compose prepared. `docker compose up --build -d`
+could not run because Docker is absent. No Streamlit checkout to verify. Single-worker demo only.
+Freeze v1 choices and thresholds before final testing, including the registered header encoder setting.
+
+### 3. Gate, evaluation and handoff
+
+The grouped release has 12 families, 36 scenarios and 108 tables. Compared all six frozen artifact
+hashes and verified all three main artifacts matched the registry byte for byte after rebuilding.
+Ran `python -m datadna.evaluation.pipeline test`, `python scripts/diagnostics.py`,
+`python scripts/sakila.py`, `python scripts/measure_local.py` and
+`python -m datadna.retraining.pipeline simulate`. Reproduced the evaluation via
+`dvc repro --single-item evaluate` between unfreeze and freeze. DVC status reported up to date.
+
+- Inventory and rail scored 1.0 type macro-F1 (ten classes present), 1.0 equivalent match F1 and
+  1.0 join F1. Removing value and distribution features reduced matching F1 to 0.7083. No evidence
+  of incremental embedding benefit on these templates.
+- Verified the Oracle archive hash, DDL and projected relationships. Three true positives and four
+  false positives on nine Sakila key directions gave F1 0.60 versus containment 0.50.
+- Validated votes, simulated feedback noise, compared frozen development, subscription holdout and
+  family/difficulty slices. Matcher v2 was archived after a registry version type mismatch.
+  After correcting it, matcher v3 and join v2 tied and were archived. Champions stayed at v1.
+  A temporary real SQLite MLflow registry verified promotion and rollback. No human participants.
+  Perfect development F1 prevents strict promotion on this panel. A harder gate panel is needed.
+- Added CI steps, README reproduction and frontend commands, data sheet, architecture notes,
+  docs/model_cards/release-1.md, docs/experiments.md and docs/demo.md. Ignored local reports are
+  under reports/mvp. Peak local RSS on the three sample files was 681.5 MiB.
+- Final locked dev checks used `uv run --offline --project backend --locked --extra dev` followed
+  by `ruff check backend scripts`, `pytest backend/tests` and `python scripts/tasks.py features-smoke`.
+  Ruff passed. 83 tests passed, one Starlette TestClient deprecation warning. Smoke processed 27
+  starter tables and 132 columns. `git --no-pager diff --check` passed.
+- Pending independent Docker/Compose and GitHub Actions execution, partner UI and Week 1 navigation
+  verification, human pilot and external schema-matching evaluation. Valentine metadata timed out.
+  Do not mark the complete project or frontend milestones verified.
+
+## 15. Backend release audit · 2026-12-22
+
+**Blocked on external verification (Docker, CI, frontend UI, human pilot).** See
+[backend release checklist](docs/backend_release_checklist.md) for commands, run IDs, metrics,
+handoff and inventory. Audited on branch `feat/backend-schemas` (base HEAD
+`57b6bb3354ce67e1cb3cf36889c2cc98cb11ccfc`, plus release-audit docs, scripts, tests, and the
+serving-only `key_policy.py` guard).
+
+### Verification run (current working tree)
+- **Ruff & whitespace:** Fixed 7 lint errors introduced by the uncommitted `key_policy.py` wiring
+  (`backend/src/datadna/key_policy.py`, `backend/src/datadna/service.py`, `scripts/release_eval.py`:
+  import ordering, unused `join_features`/`pair` imports, two long lines). Re-verified below.
+- **Tests:** Locked offline `pytest backend/tests` passed 84 tests in 6.84 s (one Starlette
+  `TestClient` deprecation warning). Includes unit, API, governance, grouped model, and
+  `test_release_panel.py`.
+- **DVC & registry:** `dvc status` reported data and pipelines up to date (`evaluate` remains
+  frozen). All six hashes in `reports/mvp/freeze.sha256` passed. All three v1 champion aliases
+  (`datadna_type_clf`, `datadna_matcher`, `datadna_join_scorer`) and their model/validation
+  artifacts matched `models/release/` byte for byte.
+- **Isolated API check (`scripts/release_api.py`):** Passed on loopback Uvicorn against a
+  read-only backup copy of `mlflow.db` and temp feedback DB: 3 uploads, 11 matches, 10 joins,
+  4 clusters, 422 error envelope (`invalid_request`), `drift_detected`, and 2 simulated accepts
+  persisted across connection reopen.
+- **Sakila public replay (`scripts/release_eval.py verify-public`):** Passed against pinned
+  archive SHA-256; reproduced F1 0.60 on nine key directions (precision 0.4286, recall 1.0,
+  four false positives).
+- **Valentine Wikidata Musicians (`scripts/release_eval.py valentine`):** On the two
+  reference-valid pairs, `joinable` assigned 5/5 correct of 6 annotated (169 candidates; exact
+  header baseline 1/1) and `semjoinable` assigned 5/5 correct of 8 annotated (196 candidates;
+  exact header baseline 0/0). Micro precision 1.0, recall 0.7143 (10/14), F1 0.8333 vs exact
+  header F1 0.1333. Two other pairs (`unionable`, `viewunion`) remain excluded due to dangling
+  source names in upstream mappings.
+- **Development-only 21-case hard join panel (`scripts/release_eval.py development`):**
+  - Baseline raw v1 model at 0.5 (pre-policy, documented in `docs/backend_release_checklist.md`):
+    TP 0, FP 9, FN 9, TN 3, F1 0.0 (containment at 0.8: F1 0.5714).
+  - After adding serving-only `backend/src/datadna/key_policy.py` (wired into
+    `backend/src/datadna/service.py` and `scripts/release_eval.py`): `unrelated` 0/9 accepted
+    (9/9 blocked), `low_cardinality` 0/3 accepted (3/3 flagged), `padded_fk` 3/3 accepted
+    (3/3 flagged with `key_format_mismatch`, `normalization_required`), `fk` 3/3 accepted,
+    `subset_fk` 3/3 accepted (TP 9, FP 0, FN 0, TN 12, F1 1.0 on this dev panel).
+  - **Caveat:** `key_policy.py` is an explicit header-stem/format policy (marker stripping and
+    `client` → `customer` alias, matching entity stem for numeric keys, unpadded coverage check
+    for zero-padded keys), not a retrained model. No fitting, retuning, alias changes, or
+    historical report replacement occurred. Require independent key documentation and human
+    review before trusting suggested joins.
+
+### Remaining blockers and handoff
+- **Docker / Compose:** `docker` CLI is absent on this host; independent Compose config/build/up
+  verification remains pending.
+- **GitHub Actions CI:** Pending execution on the pushed commit via PR/push to `dev`/`main`.
+- **Frontend UI:** `frontend/` contains only `.gitkeep`; Week 1 mock-client/navigation and all
+  eight Streamlit pages await partner implementation.
+- **Human pilot:** `docs/pilot_protocol.md` and blank `docs/pilot_scoring.csv` are prepared only;
+  no participants contacted and no responses collected.

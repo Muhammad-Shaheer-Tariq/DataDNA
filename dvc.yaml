@@ -1,4 +1,32 @@
-# DVC pipeline placeholder (stages will be configured in Step 2+).
-# Planned stages: generate_data, profile, build_features, train_type_clf,
-# train_matcher, train_join_scorer, evaluate.
-stages: {}
+stages:
+  generate_data:
+    cmd: python -m datadna.synthetic.benchmark
+    deps:
+    - backend/src/datadna/synthetic
+    - backend/src/datadna/config.py
+    - backend/uv.lock
+    params: [seed, synthetic]
+    outs:
+    - data/synthetic/grouped
+  train:
+    cmd: python -m datadna.evaluation.pipeline train --embeddings
+    deps:
+    - data/synthetic/grouped
+    - backend/src/datadna/evaluation
+    - backend/src/datadna/profiling
+    - backend/src/datadna/ingestion
+    - backend/src/datadna/matching
+    - backend/src/datadna/joins
+    - backend/uv.lock
+    params: [seed, max_rows, sketches]
+    outs:
+    - models/release
+  evaluate:
+    cmd: python -m datadna.evaluation.pipeline test
+    deps:
+    - backend/src/datadna/evaluation
+    - data/synthetic/grouped
+    - models/release
+    outs:
+    - reports/mvp/test.json
+    frozen: true
