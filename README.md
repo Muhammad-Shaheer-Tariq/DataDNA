@@ -16,6 +16,34 @@ See `CLAUDE.md` for the full architecture, API contract, ML design, and weekly p
 
 `CLAUDE.md` is the single source of truth and is edited only by the backend owner.
 
+## Backend Setup
+
+Prerequisites: `git`, Python `3.11`, and [`uv`](https://docs.astral.sh/uv/).
+
+Run all commands from the repository root (works on Linux, macOS, and Windows):
+
+```bash
+# 1. Create backend/.venv and install pinned dependencies (Python 3.11)
+uv sync --project backend --extra dev --frozen --python 3.11
+
+# 2. Optional: copy environment variable template (never commit .env)
+cp .env.example .env
+
+# 3. Install pre-commit hooks
+uv run --project backend pre-commit install
+
+# 4. Run developer tasks
+uv run --project backend python scripts/tasks.py lint
+uv run --project backend python scripts/tasks.py test
+uv run --project backend python scripts/tasks.py mlflow-smoke
+uv run --project backend python scripts/tasks.py mlflow-ui
+
+# 5. Check DVC status (default local remote: ../datadna-dvc-storage)
+uv run --project backend dvc status
+```
+
+To configure MLflow against a different tracking server or database, set `MLFLOW_TRACKING_URI` in `.env` or your shell. The default is `sqlite:///mlflow.db` in the repository root.
+
 ## Branch Workflow
 
 - Feature branches: `feat/backend-*` and `feat/frontend-*` (use conventional commits).

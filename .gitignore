@@ -224,6 +224,7 @@ __marimo__/
 
 # MLflow and local databases
 mlruns/
+mlartifacts/
 mlflow.db
 *.db
 

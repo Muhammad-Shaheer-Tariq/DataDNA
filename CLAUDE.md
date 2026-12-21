@@ -628,5 +628,14 @@ two-dataset matching only.
 ```
 
 ## 12. Progress log
-- 2026-12-21: Proposal reviewed. Architecture, folder structure and API contract v0.1 defined. No code yet.
-- **Next:** Step 1 = create skeletons. Step 2 = environment, DVC, MLflow, CI.
+- 2026-12-21: Proposal reviewed. Architecture, folder structure and API contract v0.1 defined.
+- 2026-12-21: Backend owner reports the repository skeleton is done.
+- **Current:** Step 2 = backend environment, config, DVC, MLflow, tests, CI (branch `feat/backend-setup`).
+- **Next:** Step 3 = type taxonomy, DataDNA schema and API pydantic schemas (checked against `contracts/mocks`).
+
+## 13. Environment decisions
+- Backend uses `uv`: `backend/pyproject.toml` + committed `backend/uv.lock`, run from repo root with
+  `uv run --project backend <command>`. The frontend keeps its own `requirements.txt`.
+- MLflow tracking and registry: `sqlite:///mlflow.db` in the repo root (not committed).
+- DVC local remote: `../datadna-dvc-storage` (outside the repo).
+- Heavy ML libraries are added only in the step that first needs them.

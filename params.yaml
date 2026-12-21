@@ -1,2 +1,14 @@
-# DataDNA pipeline parameters placeholder (populated as modules are implemented).
+# DataDNA pipeline parameters and application limits.
 seed: 42
+max_rows: 200000
+max_file_mb: 50
+max_files: 10
+
+data:
+  raw: data/raw
+  processed: data/processed
+  synthetic: data/synthetic
+  feedback: data/feedback
+
+mlflow:
+  experiment_name: datadna
