@@ -1,3 +1,18 @@
-# Docker Compose placeholder (services will be configured in later steps).
-# Planned services: backend (FastAPI on :8000), frontend (Streamlit), optional MLflow UI.
-services: {}
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ ! -f .initialized ]; then
+          python -m datadna.synthetic.benchmark
+          python -m datadna.evaluation.pipeline train
+          python -m datadna.evaluation.pipeline register
+          touch .initialized
+        fi
+        exec python -m uvicorn api.main:app --app-dir backend --host 0.0.0.0

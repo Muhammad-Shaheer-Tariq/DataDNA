@@ -62,17 +62,81 @@ def cmd_mlflow_ui() -> int:
     )
 
 
+def cmd_generate(output_dir: Path | None) -> int:
+    """Write the synthetic benchmark and report only its manifest path."""
+    from datadna.config import load_config
+    from datadna.synthetic.generator import generate
+
+    print(generate(load_config(), output_dir))
+    return 0
+
+
+def cmd_features_smoke(real_model: bool = False) -> int:
+    """Run only on newly generated synthetic CSVs, reporting aggregate counts."""
+    from tempfile import TemporaryDirectory
+
+    from datadna.config import load_config
+    from datadna.ingestion.reader import read_dataset
+    from datadna.profiling.embeddings import LocalMiniLM
+    from datadna.profiling.profiler import internal_features
+    from datadna.synthetic.generator import generate
+
+    cfg = load_config()
+    encoder = LocalMiniLM(cfg.repo_root) if real_model else None
+    columns = 0
+    with TemporaryDirectory() as folder:
+        generate(cfg, Path(folder))
+        paths = sorted(Path(folder).glob("*/*/*.csv"))
+        if not paths:
+            raise RuntimeError("No synthetic tables")
+        for path in paths:
+            data = read_dataset(path, cfg)
+            features = internal_features(
+                data, cfg, encoder, approved_benchmark=real_model
+            )
+            for col in features:
+                if col.sketch.signature is None:
+                    raise RuntimeError("Missing synthetic signature")
+                if real_model:
+                    for vector in (col.header, col.values):
+                        if vector.vector is None:
+                            print(f"Local embeddings unavailable: {vector.status}")
+                            return 1
+            columns += len(features)
+    print(
+        f"Synthetic tables={len(paths)}, columns={columns}, local MiniLM={real_model}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse task arguments and dispatch to the matching handler."""
     parser = argparse.ArgumentParser(description="DataDNA developer task runner.")
     parser.add_argument(
         "task",
-        choices=("test", "lint", "mlflow-smoke", "mlflow-ui"),
+        choices=(
+            "test",
+            "lint",
+            "mlflow-smoke",
+            "mlflow-ui",
+            "generate",
+            "features-smoke",
+            "minilm-smoke",
+        ),
         help="Task to execute.",
     )
+    parser.add_argument(
+        "--output-dir", type=Path, help="Override synthetic output directory"
+    )
     args = parser.parse_args(argv)
+    if args.task == "generate":
+        return cmd_generate(args.output_dir)
+    if args.output_dir:
+        parser.error("--output-dir applies only to generate")
 
     handlers = {
+        "features-smoke": cmd_features_smoke,
+        "minilm-smoke": lambda: cmd_features_smoke(True),
         "test": cmd_test,
         "lint": cmd_lint,
         "mlflow-smoke": cmd_mlflow_smoke,

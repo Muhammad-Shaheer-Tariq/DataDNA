@@ -40,6 +40,23 @@ class MLflowConfig(BaseModel):
     experiment_name: str = Field(default="datadna", min_length=1)
 
 
+class SyntheticConfig(BaseModel):
+    """Minimum sizes allow repeated groups and a many-side key."""
+
+    model_config = ConfigDict(extra="forbid")
+    entities: int = Field(default=200, ge=2)
+    children: int = Field(default=600, ge=2)
+
+
+class SketchConfig(BaseModel):
+    """Versioned column feature dimensions and sampling budget."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    max_distinct: int = Field(default=1000, ge=1, le=1000)
+    permutations: int = Field(default=128, ge=1, le=1024)
+    bins: int = Field(default=512, ge=1, le=65536)
+
+
 class AppConfig(BaseModel):
     """Validated DataDNA configuration loaded from params.yaml and environment variables."""
 
@@ -50,6 +67,8 @@ class AppConfig(BaseModel):
     max_rows: int = Field(gt=0)
     max_file_mb: int = Field(gt=0)
     max_files: int = Field(gt=0)
+    sketches: SketchConfig = Field(default_factory=SketchConfig)
+    synthetic: SyntheticConfig = Field(default_factory=SyntheticConfig)
     data: DataPathsConfig = Field(default_factory=DataPathsConfig)
     mlflow: MLflowConfig = Field(default_factory=MLflowConfig)
     mlflow_tracking_uri: str = Field(min_length=1)

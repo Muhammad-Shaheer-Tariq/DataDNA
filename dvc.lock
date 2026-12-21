@@ -1,0 +1,104 @@
+schema: '2.0'
+stages:
+  generate_data:
+    cmd: python -m datadna.synthetic.benchmark
+    deps:
+    - path: backend/src/datadna/config.py
+      hash: md5
+      md5: c7ed2549fbac4e45b650b2fde37d810e
+      size: 4047
+    - path: backend/src/datadna/synthetic
+      hash: md5
+      md5: c83b5021ba0f008b35c5f8aa2bb0aa86.dir
+      size: 54605
+      nfiles: 8
+    - path: backend/uv.lock
+      hash: md5
+      md5: ade5ff161641a1a0d41857db624bf8a0
+      size: 1019474
+    params:
+      params.yaml:
+        seed: 42
+        synthetic:
+          entities: 200
+          children: 600
+    outs:
+    - path: data/synthetic/grouped
+      hash: md5
+      md5: 08d81d4a5020e5e1a0fbde7a33f7db64.dir
+      size: 2348894
+      nfiles: 145
+  train:
+    cmd: python -m datadna.evaluation.pipeline train --embeddings
+    deps:
+    - path: backend/src/datadna/evaluation
+      hash: md5
+      md5: 5cbfafa424a060293d3ead87a603e598.dir
+      size: 40406
+      nfiles: 11
+    - path: backend/src/datadna/ingestion
+      hash: md5
+      md5: dbecec10a606cb9892053973b7714f82.dir
+      size: 28711
+      nfiles: 8
+    - path: backend/src/datadna/joins
+      hash: md5
+      md5: 3b1037356e7454da3e71c5a9750b92f6.dir
+      size: 4761
+      nfiles: 6
+    - path: backend/src/datadna/matching
+      hash: md5
+      md5: f4e39aaba7876a921aca1246a3a47a27.dir
+      size: 16744
+      nfiles: 10
+    - path: backend/src/datadna/profiling
+      hash: md5
+      md5: d8bf14aa14666c16bed6a4f77f2836c7.dir
+      size: 39229
+      nfiles: 12
+    - path: backend/uv.lock
+      hash: md5
+      md5: ade5ff161641a1a0d41857db624bf8a0
+      size: 1019474
+    - path: data/synthetic/grouped
+      hash: md5
+      md5: 08d81d4a5020e5e1a0fbde7a33f7db64.dir
+      size: 2348894
+      nfiles: 145
+    params:
+      params.yaml:
+        max_rows: 200000
+        seed: 42
+        sketches:
+          max_distinct: 1000
+          permutations: 128
+          bins: 512
+    outs:
+    - path: models/release
+      hash: md5
+      md5: b0b738b92ace2dc2cb1b58f2e4caccd4.dir
+      size: 987545
+      nfiles: 12
+  evaluate:
+    cmd: python -m datadna.evaluation.pipeline test
+    deps:
+    - path: backend/src/datadna/evaluation
+      hash: md5
+      md5: 5cbfafa424a060293d3ead87a603e598.dir
+      size: 40406
+      nfiles: 11
+    - path: data/synthetic/grouped
+      hash: md5
+      md5: 08d81d4a5020e5e1a0fbde7a33f7db64.dir
+      size: 2348894
+      nfiles: 145
+    - path: models/release
+      hash: md5
+      md5: b0b738b92ace2dc2cb1b58f2e4caccd4.dir
+      size: 987545
+      nfiles: 12
+    outs:
+    - path: reports/mvp/test.json
+      hash: md5
+      md5: b091da1481248efaa413c9142ba615e5
+      size: 24437
