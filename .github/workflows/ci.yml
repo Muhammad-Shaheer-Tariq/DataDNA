@@ -19,10 +19,18 @@ jobs:
           python-version: "3.11"
 
       - name: Sync backend dependencies from lock file
-        run: uv sync --project backend --extra dev --frozen --python 3.11
+        run: uv sync --project backend --extra dev --locked --python 3.11
 
       - name: Run ruff lint
-        run: uv run --project backend ruff check backend scripts
+        run: uv run --project backend --locked --extra dev ruff check backend scripts
 
       - name: Run pytest
-        run: uv run --project backend pytest backend/tests
+        run: uv run --project backend --locked --extra dev pytest backend/tests
+
+      - name: Smoke check synthetic features without public data or model downloads
+        run: uv run --project backend --locked --extra dev python scripts/tasks.py features-smoke
+
+      - name: Validate Compose and build the backend
+        run: |
+          docker compose config --quiet
+          docker compose build backend

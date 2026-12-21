@@ -123,3 +123,70 @@ In `joins`, cardinality follows from → to. The two directions of the parent/ev
 relationship. For medium and hard 1:1 links, remove hyphens from the parent ID before comparison.
 A positive link can have `safe_as_is=false`. Unique view keys may cover only part of the parent.
 The repeated group attribute matches semantically but creates a negative N:M join with row explosion.
+
+## Grouped MVP benchmark · release 1
+
+The starter command still writes the original smoke layout. The separate DVC generator uses
+`data/synthetic/grouped/manifest.json`. It builds 36 scenarios, 108 CSVs and 36 private label
+files. Seeds, missingness and entity/view sizes follow Step 5. Roles apply to whole families.
+
+| Role | Families | Labelled columns | Match pairs | Join directions |
+|---|---|---:|---:|---:|
+| Training | retail, library, hotel, sports, clinic, music, lab | 299 | 1393 | 168 |
+| Validation including calibration | transit, education, utility | 123 | 552 | 72 |
+| Frozen synthetic test | inventory, rail | 85 | 390 | 48 |
+
+Type training sees all 18 classes in retail, library and hotel. Sports and clinic train matching.
+Music and lab train join viability. Library adds a catalogue URL, book loans and renewals. Hotel
+adds room rates, discounts and check-in dates. Fixtures include goals and visiting teams. Clinic
+deliveries have lots and doses, with no patients. Concerts include venue capacity and door times.
+Lab observations include temperature and humidity. Transit adds accessibility and departure times.
+Meter readings include charges and consumption. Rail arrivals include cancellation and passenger counts.
+
+Only the closed grouped generator labels other cross-table pairs as non-matches based on planted
+concept identity. It adds a view-to-event key, unrelated key traps and additional non-key negatives.
+A join positive denotes a planted relationship even if normalization is needed. Sampling can reduce
+coverage. Ratios and keys at inference describe retained rows only. Unlabelled real pairs remain unknown.
+Shared perturbation machinery, repeated columns and artificial keys limit external validity. Independent
+simulation-only museum and subscription fixtures supply feedback and its holdout. Neither is a human pilot.
+
+### Public evaluation record
+
+After freezing the models, downloaded the [Oracle archive](https://downloads.mysql.com/docs/sakila-db.zip)
+to ignored local storage for evaluation. SHA-256
+`1374949903c68593e809f369b2de754644f9fd53f8cc13006fe47007c5142821`.
+The original [Oracle licence](https://dev.mysql.com/doc/sakila/en/sakila-license.html) applies to
+the two SQL files. Preserve their notices. No redistribution of the archive or manual is required.
+The script checks the three DDL declarations before parsing the dump as text. It projects only IDs
+from film (1,000), customer (599), inventory (4,581) and rental (16,044). Each foreign key's values
+were checked against its referenced keys. Positives are inventory to film and rental to inventory
+and customer. The six unordered pairs of distinct entity primary-key domains are designed negatives.
+Their numeric ranges overlap but equal serial numbers do not establish common entity identity.
+See [experiment limits](experiments.md). No Chinook, UCI or Valentine rows were used.
+
+## Release audit addendum · 2026-12-22
+
+The earlier Valentine access issue was resolved for a limited external evaluation. Reserve family
+`valentine_wikidata_musicians` exclusively for independent schema matching. This is an externally
+prepared, human-curated Wikidata subset. Keep it separate from Sakila, other Valentine sources and
+DataDNA synthetic families. No training or threshold selection used it.
+
+Credit Christos Koutras, Georgios Siachamis, Andra Ionescu, Kyriakos Psarakis, Jerry Brons,
+Marios Fragkoulis, Christoph Lofi, Angela Bonifati and Asterios Katsifodimos.
+[Zenodo record 5084605](https://zenodo.org/records/5084605) and
+[DataCite metadata](https://api.datacite.org/dois/10.5281/zenodo.5084605) specify
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for Valentine-datasets.zip.
+The [paper, section V-B](https://arxiv.org/pdf/2010.07386) and
+[upstream subset list](https://github.com/delftdata/valentine/blob/master/docs/research.md)
+identify [Wikidata contributors' structured data](https://www.wikidata.org/wiki/Wikidata:Licensing)
+under CC0. This assessment covers structured data only, no linked sites or media.
+The software package licence was not used to establish these rights.
+
+Retrieved only the ZIP central directory and Wikidata/Musicians segment. The published full-archive
+MD5 is 98da6d6701806538e5c685f4426b95f6 (not independently computed). The two range SHA-256
+pins are in scripts/release_eval.py. ZIP reads also check member CRCs. Kept original headers,
+profiled the complete source and target columns locally and compared assigned equivalents to
+the published mapping JSON. No value embedding, external inference or row redistribution.
+Joinable and semjoinable pass exact reference validation. Exclude unionable and viewunion because
+each maps givenName to forename while its source header is givenNameLabel. No mappings were repaired.
+Other archive sources are outside this decision. See [release results](backend_release_checklist.md).

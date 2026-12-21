@@ -245,3 +245,18 @@ models/*
 reports/*
 !reports/.gitkeep
 !reports/*.dvc
+
+# Local release credentials and SQLite sidecars
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+secrets.toml
+*.db-shm
+*.db-wal
+*.db-journal

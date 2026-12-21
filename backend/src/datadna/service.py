@@ -11,9 +11,10 @@ from datadna.evaluation.models import TASKS, classify
 from datadna.export.builder import build_export
 from datadna.feedback.store import Store
 from datadna.graph.builder import build
-from datadna.joins.features import cardinality, evidence, join_features, risks
+from datadna.joins.features import cardinality, evidence, risks
+from datadna.key_policy import compare, scorer_input
 from datadna.matching.assignment import assign
-from datadna.matching.features import candidates, columns, pair, partial
+from datadna.matching.features import candidates, columns, partial
 from datadna.monitoring.drift import drift
 from datadna.profiling.embeddings import LocalMiniLM
 from datadna.registry.mlflow_registry import configure_mlflow
@@ -106,19 +107,24 @@ class Service:
             tables = {k: self.datasets[k][1] for k in (x, y)}
             refs = {f"{k}.{h}": c for k, cols in tables.items() for h, c in cols.items()}
             pairs = list(candidates(tables))
-            features = [pair(refs[a], refs[b]) for a, b in pairs]
+            comparisons=[compare(refs[a],refs[b]) for a,b in pairs]
+            policy={ref:key for ref,(_,key) in zip(pairs,comparisons,strict=True)}
+            features=[f for f,_ in comparisons]
             latest.extend(features)
             probs = self.models["matcher"].probabilities(features)[:, 1]
             chosen = assign(
                 {
                     (a, b): p
                     for (a, b), p in zip(pairs, probs, strict=True)
-                    if not partial(refs[a], refs[b]) and refs[a].values and refs[b].values
+                    if not policy[a, b].blocked
+                    and not partial(refs[a], refs[b])
+                    and refs[a].values
+                    and refs[b].values
                 },
                 self.models["matcher"].threshold,
             )
             jf = [
-                join_features(refs[a], refs[b], f, float(p))
+                scorer_input(refs[a],refs[b],f,p,policy[a,b])
                 for (a, b), f, p in zip(pairs, features, probs, strict=True)
             ]
             scores = self.models["join_scorer"].probabilities(jf)[:, 1]
@@ -126,7 +132,8 @@ class Service:
                 pairs, features, probs, jf, scores, strict=True
             ):
                 a, b = refs[left], refs[right]
-                if not a.values or not b.values:
+                key=policy[left,right]
+                if key.blocked or not a.values or not b.values:
                     continue
 
                 def base(kind, features, left=left, right=right):
@@ -154,6 +161,8 @@ class Service:
                 if j["overlap"] or j["compact"] or (left, right) in chosen:
                     card = cardinality(a, b)
                     flags = risks(a, b, j)
+                    if key.padded:
+                        flags.extend(["key_format_mismatch","normalization_required"])
                     if self.datasets[x][2] or self.datasets[y][2]:
                         flags.append("sampled")
                     joins.append(
@@ -163,8 +172,15 @@ class Service:
                             cardinality=card,
                             evidence=evidence(a, b),
                             risks=flags,
-                            explanation=f"{card} on observed rows. "
-                            + (", ".join(flags) or "Verify key coverage before joining."),
+                            explanation=(
+                                f"{card} on observed rows. "
+                                + (
+                                    "Viability assumes verified zero-padding normalization. "
+                                    if key.padded
+                                    else ""
+                                )
+                                + (", ".join(flags) or "Verify key coverage before joining.")
+                            ),
                         )
                     )
         statuses = self.store.remember(records)

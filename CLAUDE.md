@@ -809,3 +809,88 @@ The latest pair sample triggered drift. Locked pytest backend/tests/api passed 2
 the socket-restricted sandbox. Dockerfile and Compose prepared. `docker compose up --build -d`
 could not run because Docker is absent. No Streamlit checkout to verify. Single-worker demo only.
 Freeze v1 choices and thresholds before final testing, including the registered header encoder setting.
+
+### 3. Gate, evaluation and handoff
+
+The grouped release has 12 families, 36 scenarios and 108 tables. Compared all six frozen artifact
+hashes and verified all three main artifacts matched the registry byte for byte after rebuilding.
+Ran `python -m datadna.evaluation.pipeline test`, `python scripts/diagnostics.py`,
+`python scripts/sakila.py`, `python scripts/measure_local.py` and
+`python -m datadna.retraining.pipeline simulate`. Reproduced the evaluation via
+`dvc repro --single-item evaluate` between unfreeze and freeze. DVC status reported up to date.
+
+- Inventory and rail scored 1.0 type macro-F1 (ten classes present), 1.0 equivalent match F1 and
+  1.0 join F1. Removing value and distribution features reduced matching F1 to 0.7083. No evidence
+  of incremental embedding benefit on these templates.
+- Verified the Oracle archive hash, DDL and projected relationships. Three true positives and four
+  false positives on nine Sakila key directions gave F1 0.60 versus containment 0.50.
+- Validated votes, simulated feedback noise, compared frozen development, subscription holdout and
+  family/difficulty slices. Matcher v2 was archived after a registry version type mismatch.
+  After correcting it, matcher v3 and join v2 tied and were archived. Champions stayed at v1.
+  A temporary real SQLite MLflow registry verified promotion and rollback. No human participants.
+  Perfect development F1 prevents strict promotion on this panel. A harder gate panel is needed.
+- Added CI steps, README reproduction and frontend commands, data sheet, architecture notes,
+  docs/model_cards/release-1.md, docs/experiments.md and docs/demo.md. Ignored local reports are
+  under reports/mvp. Peak local RSS on the three sample files was 681.5 MiB.
+- Final locked dev checks used `uv run --offline --project backend --locked --extra dev` followed
+  by `ruff check backend scripts`, `pytest backend/tests` and `python scripts/tasks.py features-smoke`.
+  Ruff passed. 83 tests passed, one Starlette TestClient deprecation warning. Smoke processed 27
+  starter tables and 132 columns. `git --no-pager diff --check` passed.
+- Pending independent Docker/Compose and GitHub Actions execution, partner UI and Week 1 navigation
+  verification, human pilot and external schema-matching evaluation. Valentine metadata timed out.
+  Do not mark the complete project or frontend milestones verified.
+
+## 15. Backend release audit · 2026-12-22
+
+**Blocked on external verification (Docker, CI, frontend UI, human pilot).** See
+[backend release checklist](docs/backend_release_checklist.md) for commands, run IDs, metrics,
+handoff and inventory. Audited on branch `feat/backend-schemas` (base HEAD
+`57b6bb3354ce67e1cb3cf36889c2cc98cb11ccfc`, plus release-audit docs, scripts, tests, and the
+serving-only `key_policy.py` guard).
+
+### Verification run (current working tree)
+- **Ruff & whitespace:** Fixed 7 lint errors introduced by the uncommitted `key_policy.py` wiring
+  (`backend/src/datadna/key_policy.py`, `backend/src/datadna/service.py`, `scripts/release_eval.py`:
+  import ordering, unused `join_features`/`pair` imports, two long lines). Re-verified below.
+- **Tests:** Locked offline `pytest backend/tests` passed 84 tests in 6.84 s (one Starlette
+  `TestClient` deprecation warning). Includes unit, API, governance, grouped model, and
+  `test_release_panel.py`.
+- **DVC & registry:** `dvc status` reported data and pipelines up to date (`evaluate` remains
+  frozen). All six hashes in `reports/mvp/freeze.sha256` passed. All three v1 champion aliases
+  (`datadna_type_clf`, `datadna_matcher`, `datadna_join_scorer`) and their model/validation
+  artifacts matched `models/release/` byte for byte.
+- **Isolated API check (`scripts/release_api.py`):** Passed on loopback Uvicorn against a
+  read-only backup copy of `mlflow.db` and temp feedback DB: 3 uploads, 11 matches, 10 joins,
+  4 clusters, 422 error envelope (`invalid_request`), `drift_detected`, and 2 simulated accepts
+  persisted across connection reopen.
+- **Sakila public replay (`scripts/release_eval.py verify-public`):** Passed against pinned
+  archive SHA-256; reproduced F1 0.60 on nine key directions (precision 0.4286, recall 1.0,
+  four false positives).
+- **Valentine Wikidata Musicians (`scripts/release_eval.py valentine`):** On the two
+  reference-valid pairs, `joinable` assigned 5/5 correct of 6 annotated (169 candidates; exact
+  header baseline 1/1) and `semjoinable` assigned 5/5 correct of 8 annotated (196 candidates;
+  exact header baseline 0/0). Micro precision 1.0, recall 0.7143 (10/14), F1 0.8333 vs exact
+  header F1 0.1333. Two other pairs (`unionable`, `viewunion`) remain excluded due to dangling
+  source names in upstream mappings.
+- **Development-only 21-case hard join panel (`scripts/release_eval.py development`):**
+  - Baseline raw v1 model at 0.5 (pre-policy, documented in `docs/backend_release_checklist.md`):
+    TP 0, FP 9, FN 9, TN 3, F1 0.0 (containment at 0.8: F1 0.5714).
+  - After adding serving-only `backend/src/datadna/key_policy.py` (wired into
+    `backend/src/datadna/service.py` and `scripts/release_eval.py`): `unrelated` 0/9 accepted
+    (9/9 blocked), `low_cardinality` 0/3 accepted (3/3 flagged), `padded_fk` 3/3 accepted
+    (3/3 flagged with `key_format_mismatch`, `normalization_required`), `fk` 3/3 accepted,
+    `subset_fk` 3/3 accepted (TP 9, FP 0, FN 0, TN 12, F1 1.0 on this dev panel).
+  - **Caveat:** `key_policy.py` is an explicit header-stem/format policy (marker stripping and
+    `client` → `customer` alias, matching entity stem for numeric keys, unpadded coverage check
+    for zero-padded keys), not a retrained model. No fitting, retuning, alias changes, or
+    historical report replacement occurred. Require independent key documentation and human
+    review before trusting suggested joins.
+
+### Remaining blockers and handoff
+- **Docker / Compose:** `docker` CLI is absent on this host; independent Compose config/build/up
+  verification remains pending.
+- **GitHub Actions CI:** Pending execution on the pushed commit via PR/push to `dev`/`main`.
+- **Frontend UI:** `frontend/` contains only `.gitkeep`; Week 1 mock-client/navigation and all
+  eight Streamlit pages await partner implementation.
+- **Human pilot:** `docs/pilot_protocol.md` and blank `docs/pilot_scoring.csv` are prepared only;
+  no participants contacted and no responses collected.
