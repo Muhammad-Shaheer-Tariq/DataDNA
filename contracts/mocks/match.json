@@ -1,0 +1,45 @@
+{
+ "matches": [
+  {
+   "suggestion_id": "m_001",
+   "from": "ds_a.customer_id",
+   "to": "ds_b.client_no",
+   "probability": 0.93,
+   "match_kind": "equivalent",
+   "evidence": {"name_sim": 0.21, "value_sim": 0.96, "embedding_sim": 0.71, "type_agreement": true},
+   "status": "suggested"
+  },
+  {
+   "suggestion_id": "m_002",
+   "from": "ds_a.customer_name",
+   "to": "ds_b.full_name",
+   "probability": 0.95,
+   "match_kind": "equivalent",
+   "evidence": {"name_sim": 0.55, "value_sim": 0.9, "embedding_sim": 0.86, "type_agreement": true},
+   "status": "suggested"
+  },
+  {
+   "suggestion_id": "m_003",
+   "from": "ds_a.phone_number",
+   "to": "ds_b.mobile",
+   "probability": 0.94,
+   "match_kind": "equivalent",
+   "evidence": {"name_sim": 0.3, "value_sim": 0.9, "embedding_sim": 0.79, "type_agreement": true},
+   "status": "suggested"
+  },
+  {
+   "suggestion_id": "m_004",
+   "from": "ds_a.city",
+   "to": "ds_c.Address",
+   "probability": 0.48,
+   "match_kind": "partial",
+   "evidence": {"name_sim": 0.12, "value_sim": 0.35, "embedding_sim": 0.52, "type_agreement": false},
+   "status": "suggested"
+  }
+ ],
+ "concept_clusters": [
+  {"concept": "customer_identifier", "members": ["ds_a.customer_id", "ds_b.client_no"], "confidence": 0.93},
+  {"concept": "person_name", "members": ["ds_a.customer_name", "ds_b.full_name"], "confidence": 0.95},
+  {"concept": "phone_number", "members": ["ds_a.phone_number", "ds_b.mobile"], "confidence": 0.94}
+ ]
+}

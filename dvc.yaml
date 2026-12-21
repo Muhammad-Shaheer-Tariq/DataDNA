@@ -1,0 +1,4 @@
+# DVC pipeline placeholder (stages will be configured in Step 2+).
+# Planned stages: generate_data, profile, build_features, train_type_clf,
+# train_matcher, train_join_scorer, evaluate.
+stages: {}

@@ -1,0 +1,1 @@
+"""Model registry integration package."""

@@ -1,0 +1,122 @@
+{
+ "datasets": [
+  {
+   "id": "ds_a",
+   "name": "customers_a.csv",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "customer_id",
+     "dtype": "integer",
+     "semantic_type": "id",
+     "type_confidence": 0.97,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "customer_name",
+     "dtype": "string",
+     "semantic_type": "person_name",
+     "type_confidence": 0.95,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "phone_number",
+     "dtype": "string",
+     "semantic_type": "phone",
+     "type_confidence": 0.98,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "city",
+     "dtype": "string",
+     "semantic_type": "city",
+     "type_confidence": 0.93,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 0.3}
+    }
+   ]
+  },
+  {
+   "id": "ds_b",
+   "name": "customers_b.csv",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "client_no",
+     "dtype": "integer",
+     "semantic_type": "id",
+     "type_confidence": 0.91,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "full_name",
+     "dtype": "string",
+     "semantic_type": "person_name",
+     "type_confidence": 0.96,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "mobile",
+     "dtype": "string",
+     "semantic_type": "phone",
+     "type_confidence": 0.97,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "location",
+     "dtype": "string",
+     "semantic_type": "city",
+     "type_confidence": 0.82,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 0.3}
+    }
+   ]
+  },
+  {
+   "id": "ds_c",
+   "name": "customers_c.csv",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "CustomerID",
+     "dtype": "integer",
+     "semantic_type": "id",
+     "type_confidence": 0.96,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "Name",
+     "dtype": "string",
+     "semantic_type": "person_name",
+     "type_confidence": 0.94,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    },
+    {
+     "name": "Contact",
+     "dtype": "string",
+     "semantic_type": "phone",
+     "type_confidence": 0.88,
+     "abstained": false,
+     "profile": {"null_ratio": 0.05, "distinct_ratio": 0.95}
+    },
+    {
+     "name": "Address",
+     "dtype": "string",
+     "semantic_type": "address",
+     "type_confidence": 0.9,
+     "abstained": false,
+     "profile": {"null_ratio": 0.0, "distinct_ratio": 1.0}
+    }
+   ]
+  }
+ ],
+ "quality_flags": [{"column": "ds_c.Contact", "issue": "mixed_formats"}]
+}

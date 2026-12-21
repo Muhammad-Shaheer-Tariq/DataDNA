@@ -1,0 +1,7 @@
+{
+ "datasets": [
+  {"id": "ds_a", "name": "customers_a.csv", "rows": 20, "columns": 4},
+  {"id": "ds_b", "name": "customers_b.csv", "rows": 20, "columns": 4},
+  {"id": "ds_c", "name": "customers_c.csv", "rows": 20, "columns": 4}
+ ]
+}

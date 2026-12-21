@@ -1,0 +1,1 @@
+"""Serve POST /profile endpoint."""

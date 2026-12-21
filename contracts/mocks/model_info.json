@@ -1,0 +1,25 @@
+{
+ "models": [
+  {
+   "name": "type_clf",
+   "version": "mock",
+   "alias": "production",
+   "trained_at": "2026-12-21T10:00:00Z",
+   "metrics": {}
+  },
+  {
+   "name": "matcher",
+   "version": "mock",
+   "alias": "production",
+   "trained_at": "2026-12-21T10:00:00Z",
+   "metrics": {}
+  },
+  {
+   "name": "join_scorer",
+   "version": "mock",
+   "alias": "production",
+   "trained_at": "2026-12-21T10:00:00Z",
+   "metrics": {}
+  }
+ ]
+}

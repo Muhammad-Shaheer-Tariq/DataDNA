@@ -1,0 +1,16 @@
+# CI workflow placeholder (lint, tests, validation, and Docker build will be added in Step 2+).
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder check
+        run: echo "DataDNA CI placeholder — checks will be configured in Step 2."

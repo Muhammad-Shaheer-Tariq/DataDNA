@@ -1,0 +1,26 @@
+{
+ "joins": [
+  {
+   "suggestion_id": "j_001",
+   "from": "ds_a.customer_id",
+   "to": "ds_b.client_no",
+   "cardinality": "1:1",
+   "viability": 0.91,
+   "evidence": {"containment_from_to": 0.96, "containment_to_from": 0.96, "uniqueness_from": 1.0, "uniqueness_to": 1.0},
+   "risks": [],
+   "explanation": "Containment 0.96, both keys unique, 1:1",
+   "status": "suggested"
+  },
+  {
+   "suggestion_id": "j_002",
+   "from": "ds_a.city",
+   "to": "ds_b.location",
+   "cardinality": "N:M",
+   "viability": 0.12,
+   "evidence": {"containment_from_to": 1.0, "containment_to_from": 1.0, "uniqueness_from": 0.3, "uniqueness_to": 0.3},
+   "risks": ["row_explosion", "low_cardinality_overlap"],
+   "explanation": "Values overlap but neither side is a key",
+   "status": "suggested"
+  }
+ ]
+}

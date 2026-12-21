@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MLflow and local databases
+mlruns/
+mlflow.db
+*.db
+
+# Data, models, and reports (keep .gitkeep and *.dvc trackable)
+data/*
+!data/raw/
+!data/processed/
+!data/synthetic/
+!data/feedback/
+!data/.gitkeep
+!data/*.dvc
+data/*/*
+!data/*/.gitkeep
+!data/*/*.dvc
+models/*
+!models/.gitkeep
+!models/*.dvc
+reports/*
+!reports/.gitkeep
+!reports/*.dvc

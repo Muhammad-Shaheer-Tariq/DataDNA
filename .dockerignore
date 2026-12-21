@@ -1,0 +1,27 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Version control and CI
+.git/
+.github/
+
+# Local artifacts and databases
+data/
+models/
+reports/
+mlruns/
+mlflow.db
+*.db
+
+# Frontend (built in its own image)
+frontend/
